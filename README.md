@@ -1,4 +1,4 @@
-# Game Review Sentiment Analyzer
+# IMDb Game Review Sentiment Analyzer
  
 A command-line Python script that collects video game metadata and user reviews from IMDb pages, stores them in MySQL, scores each game using review sentiment and ratings, and writes a text report grouped by director.
  
@@ -12,34 +12,48 @@ A command-line Python script that collects video game metadata and user reviews 
 - Scores review text with TextBlob (English)
 - Writes `Game_Sentiment_Report-<timestamp>.txt`
  
-## Requirements
+## Setup
  
-- Python 3
+### 1. Prerequisites
+ 
+- Python 3 (dependency versions were installed and checked on 3.13)
 - Google Chrome
 - A running MySQL server
  
+### 2. Install dependencies
+ 
+macOS or Linux:
+ 
 ```bash
-pip install mysql-connector-python undetected-chromedriver selenium beautifulsoup4 textblob
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
  
-On Python 3.12 or later, `undetected-chromedriver` may also require `pip install setuptools`.
+Windows (PowerShell):
  
-## Configuration
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
  
-Connection settings are in `DB_CONFIG` near the top of the script:
+### 3. Add your database login
+ 
+In `IMDB_2893367.py`, replace the two placeholders in `DB_CONFIG` with the username and password for your local MySQL server:
  
 ```python
 DB_CONFIG = {
     'host': 'localhost',
-    'user': 'your_app_user',
-    'password': 'your_password',
-    'database': 'imdb_reviews'   # ignored, see below
+    'user': 'your_mysql_username',
+    'password': 'your_mysql_password',
+    'database': 'imdb_reviews'
 }
 ```
  
-The script always uses the database named by `DATABASE_NAME` (`GameReviewIMDB`). **Do not commit a real password.**
+Keep these values on your machine: **do not commit the file with your real login in it.**
  
-Use a dedicated MySQL account instead of `root`:
+The script creates the `GameReviewIMDB` database and its tables on first run. A dedicated account is safer than `root`. To create one, run the following as a MySQL administrator, then enter that login in `DB_CONFIG`:
  
 ```sql
 CREATE USER 'imdb_app'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
@@ -53,7 +67,9 @@ GRANT CREATE, SELECT, INSERT, UPDATE, REFERENCES
 python IMDB_2893367.py
 ```
  
-Enter one IMDb title URL per prompt. Enter `done` to recalculate scores and write the report.
+Enter one title URL per prompt, in the form `https://www.imdb.com/title/tt.../`. Other addresses are rejected. Enter `done` to recalculate scores and write the report.
+ 
+Run the script as a normal user. Chrome's sandbox is enabled, so Chrome may fail to start under `root` on Linux.
  
 ## Database schema
  
@@ -90,9 +106,11 @@ A missing rating counts as 0.
  
 ## Security and privacy notes
  
-- Chrome is started with `--no-sandbox`, which removes a major protection against malicious web content. Remove this flag before use.
-- URL validation only checks that the input contains `imdb.com`. Enter trusted URLs only.
+- Your database login is stored in plain text in the script. Restore the placeholders before committing.
+- Chrome runs with its sandbox enabled.
+- Only HTTPS IMDb title URLs are accepted for input and for the review link. Redirects followed by the browser are not checked.
+- `undetected-chromedriver` downloads and patches a browser driver at run time.
+- Direct dependencies are pinned; their own dependencies are not.
 - Stored reviews are untrusted input. Escape them before displaying them in a web page.
-- The database holds reviewer usernames and review text. Do not commit database dumps.
-- Dependencies are not version-pinned.
+- The database holds reviewer usernames and review text. Do not commit database dumps or reports you do not intend to publish.
  
